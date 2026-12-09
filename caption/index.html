@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trending Typography - Audio Captions</title>
+<meta name="description" content="Upload an audio file and see each line of speech as a caption in a different trending typography style, in sync with the audio.">
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; max-width: 100%; }
+body { background: #0b0b0f; color: #eee; font-family: system-ui, Arial, sans-serif; line-height: 1.4; overflow-x: hidden; }
+header.top { max-width: 680px; margin: 0 auto; padding: 16px 16px 4px; }
+.back { color: #f4a261; font-size: 14px; }
+h1 { font-size: 22px; margin: 8px 0 6px; }
+.intro { color: #aaa; font-size: 15px; margin: 0 0 12px; }
+main { max-width: 680px; margin: 0 auto; padding: 0 14px 40px; }
+.notice { color: #f4a261; font-size: 15px; }
+.panel { background: #15151c; border: 1px solid #222; border-radius: 12px; padding: 14px; }
+.btn { display: inline-block; background: #f4a261; color: #111; border-radius: 999px; padding: 0 18px; min-height: 44px; line-height: 44px; font-weight: 600; font-size: 15px; cursor: pointer; }
+.btn.ghost { background: #1a1a22; color: #ddd; border: 1px solid #333; }
+.muted { color: #999; font-size: 14px; overflow-wrap: anywhere; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+details { margin-top: 12px; }
+summary { color: #bbb; cursor: pointer; font-size: 14px; min-height: 32px; }
+details p { color: #999; font-size: 14px; margin: 8px 0; }
+.status { color: #ccc; font-size: 15px; min-height: 1.4em; margin: 12px 0 0; overflow-wrap: anywhere; }
+.progress { height: 6px; background: #222; border-radius: 3px; overflow: hidden; margin-top: 8px; }
+.progress > div { height: 100%; width: 0; background: #f4a261; transition: width .2s; }
+.stage { margin-top: 14px; background: radial-gradient(ellipse at center, #1b1b26 0%, #0b0b0f 75%); border: 1px solid #222; border-radius: 14px; min-height: 240px; display: flex; align-items: center; justify-content: center; padding: 22px 14px; overflow: hidden; text-align: center; }
+.caption { margin: 0; max-width: 100%; font-size: clamp(30px, 10vw, 64px); line-height: 1.08; overflow-wrap: anywhere; hyphens: none; }
+.caption.enter { animation: appear .35s ease-out; }
+@keyframes appear { from { opacity: 0; translate: 0 0.12em; } to { opacity: 1; translate: 0 0; } }
+.hint { color: #888; font-size: 16px; margin: 0; }
+.player { margin-top: 12px; }
+.play { background: #f4a261; color: #111; border: 0; border-radius: 999px; min-width: 104px; min-height: 44px; font-size: 16px; font-weight: 600; cursor: pointer; font-family: inherit; }
+.time { color: #bbb; font-size: 14px; font-variant-numeric: tabular-nums; }
+.seek { width: 100%; margin-top: 10px; accent-color: #f4a261; }
+.lines { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 6px; }
+.line-btn { width: 100%; display: flex; gap: 10px; align-items: flex-start; text-align: left; background: #15151c; color: #ddd; border: 1px solid #222; border-radius: 10px; padding: 10px 12px; font-size: 15px; cursor: pointer; min-height: 44px; font-family: inherit; }
+.line-btn .ts { color: #888; font-size: 13px; min-width: 38px; padding-top: 2px; font-variant-numeric: tabular-nums; }
+.line-btn .tx { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.line-btn[aria-current="true"] { border-color: #f4a261; background: #23201b; color: #fff; }
+.styles { margin-top: 30px; }
+.styles h2 { font-size: 17px; margin: 0 0 4px; }
+.styles p { color: #999; font-size: 14px; margin: 0 0 10px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.card { background: #15151c; border: 1px solid #222; border-radius: 10px; padding: 12px 8px; text-align: center; min-height: 120px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; overflow: hidden; }
+.card .sample { font-size: 34px; line-height: 1.1; max-width: 100%; overflow-wrap: anywhere; }
+.card .name { color: #888; font-size: 12px; }
+
+/* Caption styles. Each one copies the look of the gallery style of the same name. */
+.s-kinetic { font-family: "Arial Black", Helvetica, Arial, sans-serif; font-weight: 900; font-style: italic; color: #f15bb5; transform: skewX(-12deg); text-shadow: -.08em 0 rgba(241,91,181,.45), -.16em 0 rgba(241,91,181,.2); }
+.s-gradient { display: inline-block; font-family: "Arial Black", Helvetica, Arial, sans-serif; font-weight: 900; background-image: linear-gradient(135deg, #fee440, #ff7b00); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; filter: drop-shadow(0 .04em 0 rgba(0,0,0,.35)); }
+.s-outline { font-family: "Arial Black", Helvetica, Arial, sans-serif; font-weight: 900; color: transparent; -webkit-text-stroke: .03em #fff; }
+.s-brutalist { display: inline-block; font-family: "Arial Black", Helvetica, Arial, sans-serif; font-weight: 900; text-transform: uppercase; background: #ffe600; color: #000; padding: .12em .3em; border: .05em solid #000; box-shadow: .14em .14em 0 #000; }
+.s-editorial-serif { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 400; color: #f3ead7; letter-spacing: -.01em; }
+.s-neon-glow { font-family: "Arial Black", Helvetica, Arial, sans-serif; font-weight: 900; color: #fee440; text-shadow: 0 0 .08em #fee440, 0 0 .22em #fee440, 0 0 .45em rgba(255,159,28,.8); }
+.s-glitch { font-family: "Arial Black", Helvetica, Arial, sans-serif; font-weight: 900; text-transform: uppercase; color: #00e5ff; text-shadow: -.05em 0 #ff0055, .05em 0 #7cffcb; }
+.s-3d-extrude { font-family: "Arial Black", Helvetica, Arial, sans-serif; font-weight: 900; color: #f7e1e1; text-shadow: .02em .02em 0 #c1121f, .04em .04em 0 #c1121f, .06em .06em 0 #c1121f, .08em .08em 0 #c1121f, .1em .1em 0 #c1121f, .12em .12em 0 #6b0f1a; }
+.s-grunge { font-family: "Arial Black", Helvetica, Arial, sans-serif; font-weight: 900; color: #f2ede1; letter-spacing: .01em; text-shadow: .03em .03em 0 #000, -.02em 0 rgba(0,0,0,.4); transform: rotate(-2deg); filter: contrast(1.1); }
+.s-retro-70s { font-family: "Trebuchet MS", Verdana, sans-serif; font-weight: 700; color: #f6e7c8; text-shadow: -.03em 0 #e76f51, .03em 0 #e76f51, 0 -.03em #e76f51, 0 .03em #e76f51, .06em .06em 0 #7a3e1d; }
+.s-minimal-mono { font-family: "Courier New", Courier, monospace; font-weight: 400; color: #fafafa; letter-spacing: -.02em; text-transform: lowercase; }
+.s-chrome { display: inline-block; font-family: "Arial Black", Helvetica, Arial, sans-serif; font-weight: 900; background-image: linear-gradient(180deg, #fff 0%, #8a8f98 45%, #e8ecf2 50%, #4b505a 53%, #c9ced8 80%, #fff 100%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; filter: drop-shadow(0 .03em 0 #2a2d33) drop-shadow(0 0 .2em rgba(255,255,255,.18)); }
+.s-bubble { font-family: "Arial Rounded MT Bold", "Varela Round", "Trebuchet MS", sans-serif; font-weight: 700; color: #fee440; text-shadow: 0 .06em 0 #c9a200, 0 0 .35em rgba(254,228,64,.35); }
+.s-stacked { font-family: "Arial Black", Helvetica, Arial, sans-serif; font-weight: 900; text-transform: uppercase; line-height: .92; letter-spacing: -.01em; color: #fff; }
+.s-stacked .w { display: block; }
+.s-stacked .w:nth-child(even) { color: #fee440; }
+.s-script { font-family: "Brush Script MT", "Segoe Script", cursive; color: #00f5d4; }
+.s-split-colour { display: inline-block; font-family: "Arial Black", Helvetica, Arial, sans-serif; font-weight: 900; background-image: linear-gradient(90deg, #4cc9f0 50%, #f72585 50%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
+
+@media (prefers-reduced-motion: reduce) { .caption.enter { animation: none; } }
+@media (max-width: 420px) { h1 { font-size: 20px; } .stage { min-height: 220px; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="back" href="../">Back to the gallery</a>
+  <h1>Audio captions</h1>
+  <p class="intro">Upload an audio file. Each line of speech appears as a caption in a different typography style, in step with the audio.</p>
+</header>
+
+<main>
+  <noscript><p class="notice">This page needs JavaScript to turn audio into captions. The 16 caption styles are shown below.</p></noscript>
+
+  <section class="panel" aria-labelledby="up-h">
+    <h2 id="up-h" style="font-size:17px;margin:0 0 10px;">1. Choose your audio</h2>
+    <div class="row">
+      <label class="btn" for="audioFile">Choose audio file</label>
+      <span class="muted" id="fileName">No file chosen yet</span>
+    </div>
+    <input type="file" id="audioFile" accept="audio/*,video/mp4,video/webm,.mp3,.m4a,.wav,.ogg,.webm,.aac,.flac" hidden>
+    <details>
+      <summary>Have a transcript file with timings instead?</summary>
+      <p>Use this if the words cannot be picked up on your phone. Choose a subtitle file (SRT or VTT) or a JSON file where each piece has a start time and an end time in seconds. Choose the audio file too, so it can play along.</p>
+      <div class="row">
+        <label class="btn ghost" for="transcriptFile">Choose transcript file</label>
+        <span class="muted" id="transcriptName"></span>
+      </div>
+      <input type="file" id="transcriptFile" accept=".srt,.vtt,.json,text/vtt,application/json,text/plain" hidden>
+    </details>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <div class="progress" id="progress" hidden><div id="progressBar"></div></div>
+  </section>
+
+  <section class="stage" id="stage" aria-live="off">
+    <div id="hint" class="hint">Choose an audio file above to start. The words appear here, one line at a time, as the audio plays.</div>
+    <p class="caption" id="caption" hidden></p>
+  </section>
+
+  <section class="player" id="player-box" hidden>
+    <div class="row">
+      <button type="button" class="play" id="playBtn" aria-label="Play">Play</button>
+      <span class="time" id="timeLabel">0:00 / 0:00</span>
+    </div>
+    <input type="range" class="seek" id="seek" min="0" max="0" step="0.05" value="0" aria-label="Position in the audio">
+  </section>
+
+  <ol class="lines" id="lines" aria-label="Lines. Tap one to jump to it."></ol>
+
+  <section class="styles" aria-labelledby="st-h">
+    <h2 id="st-h">The 16 caption styles</h2>
+    <p>Each new line uses the next style in this list, so two lines in a row never match.</p>
+    <div class="grid">
+      <div class="card"><div class="sample s-kinetic">Soft</div><div class="name">kinetic</div></div>
+      <div class="card"><div class="sample s-gradient">Fluid</div><div class="name">gradient</div></div>
+      <div class="card"><div class="sample s-outline">Golden</div><div class="name">outline</div></div>
+      <div class="card"><div class="sample s-brutalist">Smooth</div><div class="name">brutalist</div></div>
+      <div class="card"><div class="sample s-editorial-serif">Loose</div><div class="name">editorial-serif</div></div>
+      <div class="card"><div class="sample s-neon-glow">Glow</div><div class="name">neon-glow</div></div>
+      <div class="card"><div class="sample s-glitch">Bright</div><div class="name">glitch</div></div>
+      <div class="card"><div class="sample s-3d-extrude">Fresh</div><div class="name">3d-extrude</div></div>
+      <div class="card"><div class="sample s-grunge">Daring</div><div class="name">grunge</div></div>
+      <div class="card"><div class="sample s-retro-70s">Mellow</div><div class="name">retro-70s</div></div>
+      <div class="card"><div class="sample s-minimal-mono">narrow</div><div class="name">minimal-mono</div></div>
+      <div class="card"><div class="sample s-chrome">Brave</div><div class="name">chrome</div></div>
+      <div class="card"><div class="sample s-bubble">Joy</div><div class="name">bubble</div></div>
+      <div class="card"><div class="sample s-stacked">Light</div><div class="name">stacked</div></div>
+      <div class="card"><div class="sample s-script">Calm</div><div class="name">script</div></div>
+      <div class="card"><div class="sample s-split-colour">Caps</div><div class="name">split-colour</div></div>
+    </div>
+  </section>
+</main>
+
+<audio id="player" preload="auto" hidden></audio>
+
+<script>
+(function () {
+  'use strict';
+
+  var STYLES = ["kinetic", "gradient", "outline", "brutalist", "editorial-serif", "neon-glow", "glitch", "3d-extrude", "grunge", "retro-70s", "minimal-mono", "chrome", "bubble", "stacked", "script", "split-colour"];
+  var PAUSE = 0.35;        // silence (seconds) that starts a new line
+  var LONG_PAUSE = 0.8;    // a pause this long always starts a new line
+  var MIN_WORDS = 2;
+  var TARGET_WORDS = 4;    // break at a comma once a line has this many words
+  var MAX_WORDS = 6;
+  var LIB_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js';
+  var MODEL_ID = 'Xenova/whisper-tiny';
+  var SAMPLE_RATE = 16000;
+
+  /* ---------- pure helpers (also tested outside the browser) ---------- */
+
+  function cleanText(t) {
+    return String(t == null ? '' : t).replace(/\s+/g, ' ').trim();
+  }
+
+  function fmtTime(s) {
+    s = Math.max(0, Math.floor(Number(s) || 0));
+    var m = Math.floor(s / 60), r = s % 60;
+    return m + ':' + (r < 10 ? '0' : '') + r;
+  }
+
+  // "00:01:02,345", "01:02.345" or "1:02" to seconds. NaN if not a clock time.
+  function parseClock(v) {
+    if (typeof v === 'number') return v;
+    var s = String(v == null ? '' : v).trim().replace(',', '.');
+    if (!/^(\d+:){0,2}\d+(\.\d+)?$/.test(s)) return NaN;
+    var parts = s.split(':');
+    var sec = parseFloat(parts[parts.length - 1]);
+    var min = parts.length >= 2 ? parseInt(parts[parts.length - 2], 10) : 0;
+    var hr = parts.length >= 3 ? parseInt(parts[parts.length - 3], 10) : 0;
+    return hr * 3600 + min * 60 + sec;
+  }
+
+  function toSeconds(v) {
+    if (typeof v === 'number') return v;
+    if (typeof v === 'string' && v.trim() !== '' && isFinite(+v)) return +v;
+    return parseClock(v);
+  }
+
+  // SRT or VTT text to [{start, end, text}]
+  function parseCues(raw) {
+    var lines = String(raw).replace(/\r/g, '').split('\n');
+    var items = [];
+    var re = /^\s*((?:\d+:){0,2}\d+(?:[.,]\d+)?)\s*-->\s*((?:\d+:){0,2}\d+(?:[.,]\d+)?)/;
+    for (var i = 0; i < lines.length; i++) {
+      var m = lines[i].match(re);
+      if (!m) continue;
+      var text = [];
+      var j = i + 1;
+      for (; j < lines.length && lines[j].trim() !== ''; j++) text.push(lines[j]);
+      items.push({
+        start: parseClock(m[1]),
+        end: parseClock(m[2]),
+        text: cleanText(text.join(' ').replace(/<[^>]+>/g, ' '))
+      });
+      i = j;
+    }
+    return items;
+  }
+
+  // JSON to [{text, start, end}]. Accepts a plain list, or an object with segments, chunks, words, lines, items or captions.
+  function itemsFromJson(data) {
+    var arr = Array.isArray(data) ? data :
+      (data && (data.segments || data.chunks || data.words || data.lines || data.items || data.captions));
+    if (!Array.isArray(arr)) return [];
+    var out = [];
+    arr.forEach(function (it) {
+      if (!it || typeof it !== 'object') return;
+      var ts = Array.isArray(it.timestamp) ? it.timestamp : [];
+      var start = it.start != null ? it.start : (it.start_time != null ? it.start_time : ts[0]);
+      var end = it.end != null ? it.end : (it.end_time != null ? it.end_time : ts[1]);
+      var text = it.text != null ? it.text : (it.word != null ? it.word : it.caption);
+      out.push({ text: text, start: toSeconds(start), end: toSeconds(end) });
+    });
+    return out;
+  }
+
+  function parseTranscript(raw, name) {
+    var text = String(raw).replace(/^﻿/, '');
+    var t = text.trim();
+    if (/\.json$/i.test(name || '') || t.charAt(0) === '{' || t.charAt(0) === '[') {
+      return itemsFromJson(JSON.parse(t));
+    }
+    return parseCues(text);
+  }
+
+  // Items may be single words or short phrases. A phrase's time is shared between its words by letter count.
+  function itemsToWords(items, audioEnd) {
+    var words = [];
+    items.forEach(function (it) {
+      var text = cleanText(it.text);
+      if (!text) return;
+      var parts = text.split(' ');
+      var start = toSeconds(it.start);
+      var end = toSeconds(it.end);
+      if (!isFinite(start)) return;
+      if (!isFinite(end) || end <= start) end = start + 0.4 * parts.length;
+      var total = parts.reduce(function (n, p) { return n + p.length; }, 0) || parts.length;
+      var span = end - start, t = start;
+      parts.forEach(function (p) {
+        var share = (p.length || 1) / total;
+        words.push({ text: p, start: t, end: t + span * share });
+        t += span * share;
+      });
+    });
+    words.sort(function (a, b) { return a.start - b.start; });
+    var prevEnd = 0;
+    words.forEach(function (w) {
+      if (w.start < prevEnd) w.start = prevEnd;
+      if (w.end < w.start + 0.02) w.end = w.start + 0.02;
+      if (audioEnd > 0 && w.end > audioEnd) w.end = Math.max(w.start + 0.02, audioEnd);
+      prevEnd = w.end;
+    });
+    return words.filter(function (w) { return w.start < (audioEnd > 0 ? audioEnd : Infinity); });
+  }
+
+  function makeLine(ws) {
+    return {
+      start: ws[0].start,
+      end: ws[ws.length - 1].end,
+      words: ws,
+      text: ws.map(function (w) { return w.text; }).join(' ')
+    };
+  }
+
+  // Words to caption lines: about 2 to 6 words, broken at pauses and at punctuation.
+  function groupLines(words) {
+    var lines = [], cur = [];
+    function flush() { if (cur.length) { lines.push(makeLine(cur)); cur = []; } }
+    for (var i = 0; i < words.length; i++) {
+      var w = words[i];
+      if (cur.length) {
+        var prev = cur[cur.length - 1];
+        var gap = w.start - prev.end;
+        var strong = /[.?!;:]$/.test(prev.text);
+        var comma = /[,—]$/.test(prev.text);
+        if (cur.length >= MAX_WORDS) flush();
+        else if (gap >= PAUSE && (cur.length >= MIN_WORDS || gap >= LONG_PAUSE)) flush();
+        else if (strong && cur.length >= MIN_WORDS) flush();
+        else if (comma && cur.length >= TARGET_WORDS) flush();
+      }
+      cur.push(w);
+    }
+    flush();
+    // A one-word line joins its neighbour when the result still fits.
+    var out = [];
+    lines.forEach(function (ln) {
+      var last = out[out.length - 1];
+      if (last && (ln.words.length === 1 || last.words.length === 1) &&
+          last.words.length + ln.words.length <= MAX_WORDS && ln.start - last.end < 1.0) {
+        out[out.length - 1] = makeLine(last.words.concat(ln.words));
+      } else {
+        out.push(ln);
+      }
+    });
+    return out;
+  }
+
+  function linesFromItems(items, audioEnd) {
+    return groupLines(itemsToWords(items, audioEnd || 0));
+  }
+
+  function assignStyles(lines) {
+    lines.forEach(function (ln, i) { ln.style = STYLES[i % STYLES.length]; });
+    return lines;
+  }
+
+  // Index of the line to show at time t, or -1 for an empty stage.
+  function currentIndex(lines, t) {
+    var lo = 0, hi = lines.length - 1, found = -1;
+    while (lo <= hi) {
+      var mid = (lo + hi) >> 1;
+      if (lines[mid].start <= t) { found = mid; lo = mid + 1; } else { hi = mid - 1; }
+    }
+    if (found < 0) return -1;
+    var ln = lines[found], next = lines[found + 1];
+    var gapAfter = next ? next.start - ln.end : Infinity;
+    return t <= ln.end + Math.min(gapAfter, 1.2) ? found : -1;
+  }
+
+  var api = {
+    STYLES: STYLES, parseTranscript: parseTranscript, parseCues: parseCues,
+    itemsFromJson: itemsFromJson, itemsToWords: itemsToWords, groupLines: groupLines,
+    linesFromItems: linesFromItems, assignStyles: assignStyles, currentIndex: currentIndex,
+    fmtTime: fmtTime, parseClock: parseClock
+  };
+
+  /* ---------- page ---------- */
+
+  var el = {};
+  var lines = [];
+  var shownIndex = -2;
+  var audioDuration = 0;
+  var audioUrl = null;
+  var job = 0;
+  var raf = 0;
+  var transcriber = null;
+  var libPromise = null;
+  var dragging = false;
+
+  function setStatus(msg) { el.status.textContent = msg; }
+
+  function setProgress(pct) {
+    if (pct == null) { el.progress.hidden = true; el.progressBar.style.width = '0'; return; }
+    el.progress.hidden = false;
+    el.progressBar.style.width = Math.max(0, Math.min(100, pct)) + '%';
+  }
+
+  function showLine(i) {
+    if (i === shownIndex) return;
+    shownIndex = i;
+    var cap = el.caption;
+    cap.className = 'caption';
+    cap.textContent = '';
+    if (i >= 0) {
+      var ln = lines[i];
+      cap.classList.add('s-' + ln.style);
+      cap.classList.add('enter');
+      if (ln.style === 'stacked') {
+        ln.words.forEach(function (w) {
+          var s = document.createElement('span');
+          s.className = 'w';
+          s.textContent = w.text;
+          cap.appendChild(s);
+          cap.appendChild(document.createTextNode(' '));
+        });
+      } else {
+        cap.textContent = ln.text;
+      }
+      cap.hidden = false;
+    } else {
+      cap.hidden = true;
+    }
+    var items = el.lines.children;
+    for (var k = 0; k < items.length; k++) {
+      var btn = items[k].firstChild;
+      var on = k === i;
+      btn.setAttribute('aria-current', on ? 'true' : 'false');
+    }
+    if (i >= 0 && !el.player.paused && items[i]) {
+      items[i].firstChild.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  function updateTime() {
+    var t = el.player.currentTime || 0;
+    var d = isFinite(el.player.duration) ? el.player.duration : 0;
+    el.timeLabel.textContent = fmtTime(t) + ' / ' + fmtTime(d);
+    if (!dragging) el.seek.value = String(t);
+  }
+
+  function tick() {
+    var t = el.player.currentTime || 0;
+    showLine(currentIndex(lines, t));
+    updateTime();
+    if (!el.player.paused && !el.player.ended) {
+      raf = requestAnimationFrame(tick);
+    }
+  }
+
+  function renderList() {
+    el.lines.textContent = '';
+    lines.forEach(function (ln, i) {
+      var li = document.createElement('li');
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'line-btn';
+      b.setAttribute('aria-current', 'false');
+      b.setAttribute('data-i', String(i));
+      var ts = document.createElement('span');
+      ts.className = 'ts';
+      ts.textContent = fmtTime(ln.start);
+      var tx = document.createElement('span');
+      tx.className = 'tx';
+      tx.textContent = ln.text;
+      b.appendChild(ts);
+      b.appendChild(tx);
+      li.appendChild(b);
+      el.lines.appendChild(li);
+    });
+  }
+
+  function setLines(newLines, msg) {
+    lines = assignStyles(newLines);
+    renderList();
+    shownIndex = -2;
+    el.hint.hidden = lines.length > 0;
+    el.playerBox.hidden = !audioUrl;
+    showLine(currentIndex(lines, el.player.currentTime || 0));
+    setProgress(null);
+    setStatus(msg);
+  }
+
+  function jumpTo(i) {
+    var ln = lines[i];
+    if (!ln) return;
+    if (!audioUrl) { setStatus('Choose the audio file to play this line.'); return; }
+    el.player.currentTime = Math.max(0, ln.start - 0.05);
+    el.player.play().catch(function () { setStatus('Press Play to start the audio.'); });
+    tick();
+  }
+
+  function loadAudio(file) {
+    if (audioUrl) URL.revokeObjectURL(audioUrl);
+    audioUrl = URL.createObjectURL(file);
+    el.player.src = audioUrl;
+    el.player.load();
+    el.fileName.textContent = file.name;
+    el.playerBox.hidden = false;
+    el.playBtn.textContent = 'Play';
+    el.playBtn.setAttribute('aria-label', 'Play');
+  }
+
+  // Audio file to mono samples at 16 kHz, plus its length in seconds.
+  async function decodeTo16k(file) {
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    var ctx = new Ctx();
+    var decoded;
+    try {
+      decoded = await ctx.decodeAudioData(await file.arrayBuffer());
+    } finally {
+      if (ctx.close) ctx.close();
+    }
+    var len = decoded.length, chans = decoded.numberOfChannels;
+    var mono = new Float32Array(len);
+    for (var c = 0; c < chans; c++) {
+      var d = decoded.getChannelData(c);
+      for (var i = 0; i < len; i++) mono[i] += d[i] / chans;
+    }
+    var duration = decoded.duration;
+    if (decoded.sampleRate === SAMPLE_RATE) return { samples: mono, duration: duration };
+    var off = new OfflineAudioContext(1, Math.ceil(len * SAMPLE_RATE / decoded.sampleRate), SAMPLE_RATE);
+    var buf = off.createBuffer(1, len, decoded.sampleRate);
+    buf.copyToChannel(mono, 0);
+    var src = off.createBufferSource();
+    src.buffer = buf;
+    src.connect(off.destination);
+    src.start(0);
+    var rendered = await off.startRendering();
+    return { samples: rendered.getChannelData(0), duration: duration };
+  }
+
+  async function getTranscriber() {
+    if (transcriber) return transcriber;
+    if (!libPromise) libPromise = import(LIB_URL);
+    var lib = await libPromise;
+    transcriber = await lib.pipeline('automatic-speech-recognition', MODEL_ID, {
+      dtype: 'q8',
+      progress_callback: function (p) {
+        if (p && p.status === 'progress' && typeof p.progress === 'number') {
+          setProgress(p.progress);
+          setStatus('Getting the speech tool ready. Keep this page open.');
+        }
+      }
+    });
+    setProgress(null);
+    return transcriber;
+  }
+
+  async function transcribeFile(file, myJob) {
+    if (!('AudioContext' in window || 'webkitAudioContext' in window) || typeof WebAssembly === 'undefined') {
+      throw new Error('no-browser-support');
+    }
+    setStatus('Reading the audio...');
+    var decoded = await decodeTo16k(file);
+    if (myJob !== job) return null;
+    setStatus('Getting the words. The first time, a speech tool is downloaded. Keep this page open. Long clips take longer.');
+    var pipe = await getTranscriber();
+    if (myJob !== job) return null;
+    var started = Date.now();
+    var timer = setInterval(function () {
+      var secs = Math.round((Date.now() - started) / 1000);
+      setStatus('Still working on the words (' + secs + ' seconds so far). Keep this page open.');
+    }, 3000);
+    var out;
+    try {
+      try {
+        out = await pipe(decoded.samples, { return_timestamps: 'word', chunk_length_s: 30, stride_length_s: 5 });
+      } catch (e) {
+        out = await pipe(decoded.samples, { return_timestamps: true, chunk_length_s: 30, stride_length_s: 5 });
+      }
+    } finally {
+      clearInterval(timer);
+    }
+    var chunks = (out && out.chunks) || [];
+    var items = chunks.map(function (c) {
+      var ts = c.timestamp || [];
+      return { text: c.text, start: ts[0], end: ts[1] };
+    });
+    return { items: items, duration: decoded.duration };
+  }
+
+  async function onAudioChosen() {
+    var file = el.audioInput.files && el.audioInput.files[0];
+    if (!file) return;
+    var myJob = ++job;
+    loadAudio(file);
+    lines = [];
+    renderList();
+    shownIndex = -2;
+    showLine(-1);
+    el.hint.hidden = false;
+    try {
+      var res = await transcribeFile(file, myJob);
+      if (!res || myJob !== job) return;
+      audioDuration = res.duration;
+      var made = linesFromItems(res.items, audioDuration);
+      if (!made.length) {
+        setLines([], 'No words were picked up. Try a clearer recording, or use a transcript file.');
+        return;
+      }
+      setLines(made, made.length + ' lines ready. Press Play.');
+    } catch (err) {
+      if (myJob !== job) return;
+      setProgress(null);
+      setLines([], 'The words could not be picked up on this phone. Use the transcript option below with your audio.');
+    }
+  }
+
+  function onTranscriptChosen() {
+    var file = el.transcriptInput.files && el.transcriptInput.files[0];
+    if (!file) return;
+    var myJob = ++job;
+    el.transcriptName.textContent = file.name;
+    file.text().then(function (raw) {
+      if (myJob !== job) return;
+      var items = parseTranscript(raw, file.name);
+      var made = linesFromItems(items, audioDuration || el.player.duration || 0);
+      if (!made.length) {
+        setStatus('That file has no usable timings. Use an SRT, VTT or JSON file with start and end times in seconds.');
+        return;
+      }
+      setLines(made, made.length + ' lines from the transcript.' + (audioUrl ? ' Press Play.' : ' Now choose the audio file.'));
+    }).catch(function () {
+      setStatus('That transcript file could not be read. Use an SRT, VTT or JSON file with start and end times.');
+    });
+  }
+
+  function init() {
+    el.audioInput = document.getElementById('audioFile');
+    el.transcriptInput = document.getElementById('transcriptFile');
+    el.fileName = document.getElementById('fileName');
+    el.transcriptName = document.getElementById('transcriptName');
+    el.status = document.getElementById('status');
+    el.progress = document.getElementById('progress');
+    el.progressBar = document.getElementById('progressBar');
+    el.hint = document.getElementById('hint');
+    el.caption = document.getElementById('caption');
+    el.playerBox = document.getElementById('player-box');
+    el.playBtn = document.getElementById('playBtn');
+    el.timeLabel = document.getElementById('timeLabel');
+    el.seek = document.getElementById('seek');
+    el.lines = document.getElementById('lines');
+    el.player = document.getElementById('player');
+
+    el.audioInput.addEventListener('change', onAudioChosen);
+    el.transcriptInput.addEventListener('change', onTranscriptChosen);
+
+    el.playBtn.addEventListener('click', function () {
+      if (!audioUrl) { setStatus('Choose an audio file first.'); return; }
+      if (el.player.paused) {
+        el.player.play().catch(function () { setStatus('Press Play again to start the audio.'); });
+      } else {
+        el.player.pause();
+      }
+    });
+
+    el.player.addEventListener('play', function () {
+      el.playBtn.textContent = 'Pause';
+      el.playBtn.setAttribute('aria-label', 'Pause');
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(tick);
+    });
+    el.player.addEventListener('pause', function () {
+      el.playBtn.textContent = 'Play';
+      el.playBtn.setAttribute('aria-label', 'Play');
+      tick();
+    });
+    el.player.addEventListener('ended', function () {
+      el.playBtn.textContent = 'Play';
+      el.playBtn.setAttribute('aria-label', 'Play');
+      tick();
+    });
+    el.player.addEventListener('seeked', tick);
+    el.player.addEventListener('loadedmetadata', function () {
+      var d = isFinite(el.player.duration) ? el.player.duration : 0;
+      el.seek.max = String(d);
+      updateTime();
+    });
+
+    el.seek.addEventListener('input', function () { dragging = true; el.player.currentTime = +el.seek.value; });
+    el.seek.addEventListener('change', function () { dragging = false; tick(); });
+
+    el.lines.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('button[data-i]') : null;
+      if (b) jumpTo(parseInt(b.getAttribute('data-i'), 10));
+    });
+
+    setStatus('');
+  }
+
+  if (typeof document !== 'undefined' && document.getElementById('caption')) {
+    init();
+  }
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+})();
+</script>
+</body>
+</html>
